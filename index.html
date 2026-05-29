@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sécurisé de Données</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase v9+ SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            deleteDoc,
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Configuration Firebase fournie
+        const firebaseConfig = {
+            apiKey: "AIzaSyCEgniq7REfQCWLsCKJg68IfwnI0JlDhtk",
+            authDomain: "data-transfer-app-79908.firebaseapp.com",
+            projectId: "data-transfer-app-79908",
+            storageBucket: "data-transfer-app-79908.firebasestorage.app",
+            messagingSenderId: "921431424708",
+            appId: "1:921431424708:web:df7bf535b56aba27065391",
+            measurementId: "G-KJ5H1P1898",
+        };
+
+        // Initialiser Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Exposer à la portée globale pour utilisation dans les gestionnaires HTML onclick
+        window.firebaseApp = app;
+        window.db = db;
+        window.setDoc = setDoc;
+        window.getDoc = getDoc;
+        window.deleteDoc = deleteDoc;
+        window.doc = doc;
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans">
+    <div class="min-h-screen flex items-center justify-center px-4 py-8">
+        <div class="w-full max-w-4xl">
+            <!-- En-tête avec Admin Button -->
+            <div class="flex justify-between items-start mb-12">
+                <div>
+                    <h1 class="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent mb-2">
+                        WEIRDXACT FOR DATABASE
+                    </h1>
+                    <p class="text-gray-400 text-lg">
+                        Transférez du texte en toute sécurité avec des codes de 6 caractères
+                    </p>
+                </div>
+                <a
+                    href="admin-logs.html"
+                    target="_blank"
+                    class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg text-sm md:text-base whitespace-nowrap"
+                    title="Accéder au tableau de bord administrateur"
+                >
+                    ⚙️ Only weird
+                </a>
+            </div>
+
+            <!-- Navigation des onglets -->
+            <div class="flex gap-4 mb-8 border-b border-gray-700">
+                <button
+                    id="sendTab"
+                    class="px-6 py-3 font-semibold text-lg transition-all duration-300 border-b-2 border-blue-500 text-blue-400"
+                    onclick="switchTab('send')"
+                >
+                    📤 Envoyer des données
+                </button>
+                <button
+                    id="receiveTab"
+                    class="px-6 py-3 font-semibold text-lg transition-all duration-300 border-b-2 border-transparent text-gray-400 hover:text-gray-200"
+                    onclick="switchTab('receive')"
+                >
+                    📥 Recevoir des données
+                </button>
+            </div>
+
+            <!-- Section Envoyer des données -->
+            <div id="sendSection" class="space-y-6">
+                <div class="bg-gray-800 rounded-lg p-8 border border-gray-700">
+                    <label for="textInput" class="block text-sm font-medium text-gray-300 mb-3">
+                        Entrez le texte à envoyer
+                    </label>
+                    <textarea
+                        id="textInput"
+                        class="w-full h-64 px-4 py-3 bg-gray-700 text-gray-100 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50 resize-none"
+                        placeholder="Collez votre texte ici... (max 10 000 caractères)"
+                        maxlength="10000"
+                    ></textarea>
+                    <div class="mt-2 text-right text-sm text-gray-400">
+                        <span id="charCount">0</span> / 10 000 caractères
+                    </div>
+                </div>
+
+                <!-- Bouton Générer le Code -->
+                <button
+                    id="generateBtn"
+                    class="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold py-4 px-6 rounded-lg transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg"
+                    onclick="generateAndSaveCode()"
+                >
+                    Générer le Code
+                </button>
+
+                <!-- Affichage du Code Généré -->
+                <div id="codeDisplay" class="hidden bg-gray-800 rounded-lg p-8 border border-gray-700 text-center">
+                    <p class="text-gray-400 text-sm font-medium mb-4">VOTRE CODE DE TRANSFERT</p>
+                    <div id="generatedCode" class="text-6xl font-bold font-mono text-blue-400 mb-6 tracking-widest">
+                        ------
+                    </div>
+                    <p class="text-gray-400 text-sm mb-4">
+                        Partagez ce code avec le destinataire pour qu'il récupère vos données
+                    </p>
+                    <div class="flex gap-3 flex-col sm:flex-row">
+                        <button
+                            id="copyCodeBtn"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-300"
+                            onclick="copyToClipboard('generatedCode')"
+                        >
+                            📋 Copier le code
+                        </button>
+                        <button
+                            id="newTransferBtn"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-300"
+                            onclick="resetSendSection()"
+                        >
+                            ✨ Nouveau transfert
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Info d'expiration -->
+                <div class="bg-blue-900/30 border border-blue-700/50 rounded-lg p-4 text-sm text-blue-200">
+                    <p>
+                        <strong>ℹ️ Remarque :</strong> Vos données sont stockées en toute sécurité dans Firebase Firestore avec une validité de 24 heures.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Section Recevoir des données -->
+            <div id="receiveSection" class="hidden space-y-6">
+                <div class="bg-gray-800 rounded-lg p-8 border border-gray-700">
+                    <label for="codeInput" class="block text-sm font-medium text-gray-300 mb-3">
+                        Entrez le code de 6 caractères
+                    </label>
+                    <input
+                        type="text"
+                        id="codeInput"
+                        class="w-full px-4 py-3 bg-gray-700 text-gray-100 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50 font-mono text-center text-2xl tracking-widest uppercase"
+                        placeholder="Ex : ABC123"
+                        maxlength="6"
+                    />
+                </div>
+
+                <!-- Bouton Récupérer les données -->
+                <button
+                    id="retrieveBtn"
+                    class="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold py-4 px-6 rounded-lg transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg"
+                    onclick="retrieveData()"
+                >
+                    Récupérer les données
+                </button>
+
+                <!-- Message d'erreur -->
+                <div id="errorMessage" class="hidden bg-red-900/30 border border-red-700/50 rounded-lg p-4 text-sm text-red-200">
+                    <p id="errorText"></p>
+                </div>
+
+                <!-- Message de succès -->
+                <div id="successMessage" class="hidden bg-green-900/30 border border-green-700/50 rounded-lg p-4 text-sm text-green-200">
+                    <p id="successText"></p>
+                </div>
+
+                <!-- Affichage des données récupérées -->
+                <div id="retrievedDataDisplay" class="hidden bg-gray-800 rounded-lg p-8 border border-gray-700">
+                    <p class="text-gray-400 text-sm font-medium mb-4">DONNÉES RÉCUPÉRÉES</p>
+                    <div
+                        id="retrievedData"
+                        class="w-full h-64 px-4 py-3 bg-gray-700 text-gray-100 border border-gray-600 rounded-lg overflow-y-auto whitespace-pre-wrap break-words resize-none"
+                    ></div>
+                    <div class="mt-4 flex gap-3 flex-col sm:flex-row">
+                        <button
+                            id="copyDataBtn"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-300"
+                            onclick="copyRetrievedData()"
+                        >
+                            📋 Copier les données
+                        </button>
+                        <button
+                            id="deleteCodeBtn"
+                            class="flex-1 bg-red-700 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-300"
+                            onclick="deleteTransferCode()"
+                        >
+                            🗑️ Supprimer le code
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spinner de chargement -->
+            <div id="loadingSpinner" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div class="bg-gray-800 rounded-lg p-8 text-center">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mb-4"></div>
+                    <p class="text-gray-300">Traitement en cours...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== Fonctions Utilitaires =====
+
+        /**
+         * Générer un code aléatoire de 6 caractères alphanumériques
+         */
+        function generateCode() {
+            const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            let code = "";
+            for (let i = 0; i < 6; i++) {
+                code += characters.charAt(
+                    Math.floor(Math.random() * characters.length)
+                );
+            }
+            return code;
+        }
+
+        /**
+         * Afficher le spinner de chargement
+         */
+        function showLoading() {
+            document.getElementById("loadingSpinner").classList.remove("hidden");
+        }
+
+        /**
+         * Masquer le spinner de chargement
+         */
+        function hideLoading() {
+            document.getElementById("loadingSpinner").classList.add("hidden");
+        }
+
+        /**
+         * Basculer entre les onglets Envoyer et Recevoir
+         */
+        function switchTab(tab) {
+            const sendSection = document.getElementById("sendSection");
+            const receiveSection = document.getElementById("receiveSection");
+            const sendTab = document.getElementById("sendTab");
+            const receiveTab = document.getElementById("receiveTab");
+
+            if (tab === "send") {
+                sendSection.classList.remove("hidden");
+                receiveSection.classList.add("hidden");
+                sendTab.classList.add("border-blue-500", "text-blue-400");
+                sendTab.classList.remove("border-transparent", "text-gray-400");
+                receiveTab.classList.remove("border-blue-500", "text-blue-400");
+                receiveTab.classList.add("border-transparent", "text-gray-400");
+            } else {
+                sendSection.classList.add("hidden");
+                receiveSection.classList.remove("hidden");
+                receiveTab.classList.add("border-blue-500", "text-blue-400");
+                receiveTab.classList.remove("border-transparent", "text-gray-400");
+                sendTab.classList.remove("border-blue-500", "text-blue-400");
+                sendTab.classList.add("border-transparent", "text-gray-400");
+            }
+        }
+
+        /**
+         * Copier le texte dans le presse-papiers et afficher un retour
+         */
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            let text = element.textContent;
+
+            // Pour textarea/input, utiliser value à la place
+            if (element.tagName === "TEXTAREA" || element.tagName === "INPUT") {
+                text = element.value;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                const btn =
+                    elementId === "generatedCode"
+                        ? document.getElementById("copyCodeBtn")
+                        : document.getElementById("copyDataBtn");
+
+                const originalText = btn.textContent;
+                btn.textContent = "✅ Copié!";
+                btn.classList.add("bg-green-700", "hover:bg-green-600");
+
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove("bg-green-700", "hover:bg-green-600");
+                }, 2000);
+            });
+        }
+
+        /**
+         * Copier les données récupérées dans le presse-papiers
+         */
+        function copyRetrievedData() {
+            copyToClipboard("retrievedData");
+        }
+
+        /**
+         * Mettre à jour le compteur de caractères dans la section Envoyer
+         */
+        document
+            .getElementById("textInput")
+            .addEventListener("input", function () {
+                document.getElementById("charCount").textContent =
+                    this.value.length;
+            });
+
+        /**
+         * Formater l'entrée du code en majuscules
+         */
+        document.getElementById("codeInput").addEventListener("input", function () {
+            this.value = this.value.toUpperCase();
+        });
+
+        /**
+         * Générer le code et sauvegarder dans Firebase
+         */
+        async function generateAndSaveCode() {
+            const textInput = document.getElementById("textInput");
+            const text = textInput.value.trim();
+
+            // Validation
+            if (!text) {
+                alert("Veuillez entrer du texte à transférer");
+                return;
+            }
+
+            if (!window.db) {
+                alert(
+                    "Firebase n'est pas initialisé. Veuillez vérifier votre configuration."
+                );
+                return;
+            }
+
+            showLoading();
+
+            try {
+                // Générer un code unique
+                const code = generateCode();
+
+                // Préparer l'objet de données
+                const dataObject = {
+                    text: text,
+                    createdAt: new Date().toISOString(),
+                    expiresAt: new Date(
+                        Date.now() + 24 * 60 * 60 * 1000
+                    ).toISOString(), // Expiration 24 heures
+                };
+
+                // Sauvegarder dans Firestore avec le code comme ID du document
+                await window.setDoc(
+                    window.doc(window.db, "transfers", code),
+                    dataObject
+                );
+
+                // Afficher le code
+                document.getElementById("generatedCode").textContent = code;
+                document.getElementById("codeDisplay").classList.remove("hidden");
+
+                // Effacer l'entrée
+                textInput.value = "";
+                document.getElementById("charCount").textContent = "0";
+            } catch (error) {
+                console.error("Erreur lors de la sauvegarde :", error);
+                alert("Erreur lors de la génération du code. Veuillez réessayer.");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        /**
+         * Récupérer les données depuis Firebase
+         */
+        async function retrieveData() {
+            const codeInput = document.getElementById("codeInput");
+            const code = codeInput.value.trim().toUpperCase();
+
+            // Validation
+            if (!code || code.length !== 6) {
+                showError("Veuillez entrer un code valide de 6 caractères");
+                return;
+            }
+
+            if (!window.db) {
+                alert(
+                    "Firebase n'est pas initialisé. Veuillez vérifier votre configuration."
+                );
+                return;
+            }
+
+            showLoading();
+            hideError();
+
+            try {
+                // Interroger Firestore
+                const docRef = window.doc(window.db, "transfers", code);
+                const docSnap = await window.getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+
+                    // Vérifier si expiré
+                    const expiryDate = new Date(data.expiresAt);
+                    if (new Date() > expiryDate) {
+                        // Supprimer les données expirées
+                        await window.deleteDoc(docRef);
+                        showError(
+                            "Ce code a expiré. Veuillez demander un nouveau transfert."
+                        );
+                        return;
+                    }
+
+                    // Afficher les données récupérées
+                    document.getElementById("retrievedData").textContent = data.text;
+                    document.getElementById("retrievedDataDisplay").classList.remove("hidden");
+                    showSuccess("Données récupérées avec succès!");
+
+                    // Stocker le code actuel pour la suppression
+                    document
+                        .getElementById("deleteCodeBtn")
+                        .setAttribute("data-code", code);
+                } else {
+                    showError(
+                        "Code invalide ou expiré. Veuillez vérifier et réessayer."
+                    );
+                }
+            } catch (error) {
+                console.error("Erreur lors de la récupération :", error);
+                showError("Erreur lors de la récupération des données. Veuillez réessayer.");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        /**
+         * Supprimer le code de transfert
+         */
+        async function deleteTransferCode() {
+            const code = document
+                .getElementById("deleteCodeBtn")
+                .getAttribute("data-code");
+
+            if (!code) {
+                alert("Aucun code à supprimer");
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const docRef = window.doc(window.db, "transfers", code);
+                await window.deleteDoc(docRef);
+
+                // Effacer l'affichage
+                document.getElementById("retrievedDataDisplay").classList.add("hidden");
+                document.getElementById("retrievedData").textContent = "";
+                document.getElementById("codeInput").value = "";
+
+                showSuccess("Code supprimé avec succès!");
+                setTimeout(hideSuccess, 2000);
+            } catch (error) {
+                console.error("Erreur lors de la suppression :", error);
+                showError("Erreur lors de la suppression du code. Veuillez réessayer.");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        /**
+         * Réinitialiser la section Envoyer
+         */
+        function resetSendSection() {
+            document.getElementById("textInput").value = "";
+            document.getElementById("charCount").textContent = "0";
+            document.getElementById("codeDisplay").classList.add("hidden");
+            document.getElementById("generatedCode").textContent = "------";
+        }
+
+        /**
+         * Afficher le message d'erreur
+         */
+        function showError(message) {
+            const errorDiv = document.getElementById("errorMessage");
+            const errorText = document.getElementById("errorText");
+            errorText.textContent = message;
+            errorDiv.classList.remove("hidden");
+        }
+
+        /**
+         * Masquer le message d'erreur
+         */
+        function hideError() {
+            document.getElementById("errorMessage").classList.add("hidden");
+        }
+
+        /**
+         * Afficher le message de succès
+         */
+        function showSuccess(message) {
+            const successDiv = document.getElementById("successMessage");
+            const successText = document.getElementById("successText");
+            successText.textContent = message;
+            successDiv.classList.remove("hidden");
+        }
+
+        /**
+         * Masquer le message de succès
+         */
+        function hideSuccess() {
+            document.getElementById("successMessage").classList.add("hidden");
+        }
+    </script>
+</body>
+</html>
